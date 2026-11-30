@@ -1328,7 +1328,12 @@ function initEmergencyModal() {
 // ═══════════════════ CHATBOT (RaktSetu Bot) ═══════════════════
 let chatOpen = false;
 let chatHistory = [];
-const BACKEND_API_URL = window.location.port === '5000' ? '' : 'http://localhost:5000';
+const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const BACKEND_API_URL = window.RAKTSETU_API_URL || (
+    isLocalhost
+        ? (window.location.port === '5000' ? '' : 'http://localhost:5000')
+        : 'https://raktssetu-production.up.railway.app'
+);
 
 function initChatbot() {
     const toggleBtn = document.getElementById('chatbot-toggle');
