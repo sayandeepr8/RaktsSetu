@@ -1325,8 +1325,10 @@ function initEmergencyModal() {
     successModal.addEventListener('click', (e) => { if (e.target === successModal) successModal.classList.add('hidden'); });
 }
 
-// ═══════════════════ CHATBOT ═══════════════════
+// ═══════════════════ CHATBOT (RaktSetu Bot) ═══════════════════
 let chatOpen = false;
+let chatHistory = [];
+const BACKEND_API_URL = window.location.port === '5000' ? '' : 'http://localhost:5000';
 
 function initChatbot() {
     const toggleBtn = document.getElementById('chatbot-toggle');
@@ -1345,6 +1347,7 @@ function initChatbot() {
     clearBtn.addEventListener('click', () => {
         const messages = document.getElementById('chatbot-messages');
         messages.innerHTML = '';
+        chatHistory = [];
         addBotMessage("Chat cleared! 🔄 How can I help you?");
     });
 
@@ -1386,7 +1389,7 @@ async function sendMessage() {
     const botMsgEl = document.createElement('div');
     botMsgEl.className = 'chat-message bot';
     botMsgEl.innerHTML = `
-        <img src="assets/ai_avatar.png" alt="RaktSetu AI" class="chat-avatar">
+        <img src="assets/ai_avatar.png" alt="RaktSetu Bot" class="chat-avatar">
         <div class="chat-bubble"><div class="typing-indicator"><span></span><span></span><span></span></div></div>
     `;
     messages.appendChild(botMsgEl);
@@ -1394,78 +1397,51 @@ async function sendMessage() {
 
     const chatBubble = botMsgEl.querySelector('.chat-bubble');
 
-    // 185-second timeout via AbortController (backend allows up to 180s)
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 185000);
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
 
     try {
-        const res = await fetch('/api/medgemma', {
+        const res = await fetch(`${BACKEND_API_URL}/api/chat`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: text }),
+            body: JSON.stringify({ 
+                message: text,
+                history: chatHistory 
+            }),
             signal: controller.signal
         });
         clearTimeout(timeoutId);
 
         if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            throw new Error(data.reply || `HTTP ${res.status}`);
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.message || errData.reply || `HTTP ${res.status}`);
         }
 
-        // Process response body as a readable stream
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let botReply = '';
-        let isFirstToken = true;
+        const data = await res.json();
+        const replyText = data.reply || data.answer || '';
 
-        while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-
-            const chunk = decoder.decode(value, { stream: true });
-
-            if (isFirstToken && chunk.trim() !== '') {
-                // Clear typing indicator on first non-whitespace token
-                chatBubble.innerHTML = '';
-                isFirstToken = false;
-            }
-
-            botReply += chunk;
-
-            // Format markdown in real-time
-            chatBubble.innerHTML = formatMarkdown(botReply);
-            messages.scrollTop = messages.scrollHeight;
+        if (!replyText) {
+            throw new Error('Empty response from AI server');
         }
 
-        if (isFirstToken) {
-            chatBubble.innerHTML = 'Sorry, I could not process that request.';
-        }
+        // Store into history
+        chatHistory.push({ role: 'user', content: text });
+        chatHistory.push({ role: 'assistant', content: replyText });
+        if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+
+        chatBubble.innerHTML = formatMarkdown(replyText);
+        messages.scrollTop = messages.scrollHeight;
 
     } catch (err) {
         clearTimeout(timeoutId);
 
-        // Remove typing indicator if we're still showing it
-        const indicator = chatBubble.querySelector('.typing-indicator');
-        if (indicator) {
-            chatBubble.innerHTML = '';
-        }
+        console.warn('Backend chat API failed or timed out, falling back to local assistant:', err);
 
-        if (err.name === 'AbortError') {
-            console.error('MedGemma request timed out');
-            chatBubble.innerHTML = '⏱️ The request timed out. The AI service may be busy — please try again in a moment.';
-        } else {
-            console.error('MedGemma API error:', err);
-            // Append or fallback
-            if (isFirstToken) {
-                const fallbackResponse = getAIResponse(text);
-                chatBubble.innerHTML = formatMarkdown(fallbackResponse);
-            } else {
-                chatBubble.innerHTML += '<br><br>⚠️ <em>Connection interrupted. Showing partial response.</em>';
-            }
-        }
+        // Fallback response from local knowledge
+        const fallbackResponse = getAIResponse(text);
+        chatBubble.innerHTML = formatMarkdown(fallbackResponse);
         messages.scrollTop = messages.scrollHeight;
     } finally {
-        // Re-enable input
         input.disabled = false;
         sendBtn.disabled = false;
         input.focus();
@@ -1487,7 +1463,7 @@ function addBotMessage(text) {
     const el = document.createElement('div');
     el.className = 'chat-message bot';
     el.innerHTML = `
-        <img src="assets/ai_avatar.png" alt="Gemma" class="chat-avatar">
+        <img src="assets/ai_avatar.png" alt="RaktSetu Bot" class="chat-avatar">
         <div class="chat-bubble">${formatMarkdown(text)}</div>
     `;
     messages.appendChild(el);

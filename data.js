@@ -122,12 +122,12 @@ const HOSPITALS_DATA = [
     }
 ];
 
-// ═══════════════════ GEMMA AI RESPONSES ═══════════════════
+// ═══════════════════ RAKTSETU BOT RESPONSES ═══════════════════
 const AI_RESPONSES = {
     greeting: [
-        "Hello! 👋 I'm Gemma AI, your AI healthcare assistant. How can I help you today?",
+        "Hello! 👋 I'm RaktSetu Bot, your AI healthcare assistant. How can I help you today?",
         "Hi there! 🩺 Welcome to RaktSetu. I'm here to help you find blood, locate hospitals, or answer any healthcare questions.",
-        "Namaste! 🙏 I'm Gemma AI. Whether you need blood urgently or have a health query, I'm here to assist."
+        "Namaste! 🙏 I'm RaktSetu Bot. Whether you need blood urgently or have a health query, I'm here to assist."
     ],
     blood_search: {
         default: "I can help you find blood! Please tell me:\n\n🩸 **What blood group** do you need? (A+, A-, B+, B-, AB+, AB-, O+, O-)\n📍 **Your location** or city\n\nYou can also use the **Search Blood** section above for a detailed search with filters.",

@@ -1,6 +1,0 @@
-fastapi
-uvicorn
-gunicorn
-google-genai
-python-dotenv
-httpx
