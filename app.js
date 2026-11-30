@@ -1332,7 +1332,7 @@ const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname
 const BACKEND_API_URL = window.RAKTSETU_API_URL || (
     isLocalhost
         ? (window.location.port === '5000' ? '' : 'http://localhost:5000')
-        : 'https://raktssetu-production.up.railway.app'
+        : 'https://raktssetu-production-49e8b2e4.up.railway.app'
 );
 
 function initChatbot() {
